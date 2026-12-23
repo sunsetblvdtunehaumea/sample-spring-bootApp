@@ -199,7 +199,23 @@ Added after the first working version, because the app was going to be reachable
 - **Non-browser clients get status codes, browsers get redirects.** Spring Security decides by the `Accept` header: a request that asks for HTML is redirected to `/login`; one that does not (curl, scripts) gets 401.
 
 ### Known limits
-- **Plain HTTP.** The password and the session cookie cross the network unencrypted, and the cookie cannot be marked `Secure`. Use the app only on a trusted network, or put HTTPS in front of it (a reverse proxy, a Cloudflare tunnel) or reach it through a private VPN such as Tailscale, before using it from the internet. When HTTPS is in place, set `server.servlet.session.cookie.secure=true`.
+- **The app itself speaks plain HTTP** on port 8080. The password and session cookie are encrypted only if you reach it through the HTTPS front door described in section 14 (or another HTTPS proxy). Over a direct `http://` address they cross the network unencrypted. By default the cookie is not marked `Secure`, so local development over `http://localhost` works; the deployment on the Mac mini turns `Secure` on (section 14).
 - **Single shared account:** no roles, no password-change or reset screen, no multi-factor login, no audit trail of who changed what.
 - **Lockout is in memory.** It resets when the app restarts, and someone who knows the account name can keep the real owner locked out by failing on purpose (a trade-off of lockout schemes). There is no per-IP limit.
 - Credentials typed into a `curl -u` command can end up in shell history.
+
+## 14. Remote access over HTTPS (Tailscale), as deployed on the Mac mini
+The app is reachable from the laptop and the phone through Tailscale, a private network (VPN) that joins only the owner's own devices. Nothing is open to the public internet: no router port is forwarded and Tailscale "Funnel" is not used.
+
+```
+Browser / phone ──HTTPS──▶ Tailscale on the mini ──HTTP, inside the mini──▶ app on localhost:8080 ──▶ PostgreSQL on localhost:5432
+   https://santhanas-mac-mini.tail76ad59.ts.net   (tailnet only)
+```
+
+- **Name and certificate:** Tailscale gives each device a name under the tailnet (`<device>.<tailnet>.ts.net`) and gets a free, browser-trusted Let's Encrypt certificate for it, renewed automatically. Browsers show the padlock.
+- **Front door:** `tailscale serve --bg --https=443 http://localhost:8080` runs on the mini and passes requests to the app. The app code does not change. Switch it off with `tailscale serve --https=443 off`.
+- **One-time setup in the Tailscale admin console:** enable "HTTPS Certificates" (DNS page) and "Serve". The device names then appear in Let's Encrypt's public certificate log, which is normal and reveals only names.
+- **Secure cookie:** the mini's git-ignored `.env` contains `server.servlet.session.cookie.secure=true`, so the browser sends the session cookie only over HTTPS. A direct `http://` address still answers, but signing in there no longer sticks. Always use the `https://` name.
+- **Two locks:** Tailscale decides which devices can reach the mini; the app login decides which person can use the app.
+- **Stay awake:** a sleeping Mac mini does not answer, and Tailscale cannot wake it. The mini runs `caffeinate` to prevent sleep (it ends at reboot), or set System Settings > Energy > "Prevent automatic sleeping when the display is off".
+- **Limits:** only devices signed in to the owner's Tailscale account can connect; the Mac mini app is started by hand (not a service), so it does not return after a reboot.

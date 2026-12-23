@@ -57,10 +57,13 @@ curl -u admin:YOUR_PASSWORD -X POST localhost:8080/api/users -H 'Content-Type: a
 Automated tests never call the real public services; WireMock stands in for them.
 
 ## Known limitations
-One shared account (no roles, no password reset). The login and session cookie travel over plain HTTP, so use the app only on a trusted network or behind HTTPS or a VPN before exposing it to the internet. Two people editing the same user at once is last-write-wins. The REST and SOAP demo services are public and can be slow or offline.
+One shared account (no roles, no password reset). The app itself speaks plain HTTP; reach it through HTTPS (for example Tailscale Serve, see `ARCHITECTURE.md` section 14) or only on a trusted network. Two people editing the same user at once is last-write-wins. The REST and SOAP demo services are public and can be slow or offline.
 
 ## Database
 Schema changes go in a new Flyway migration under `src/main/resources/db/migration` (never edit an applied one). To look at the data:
 ```
 docker compose exec db psql -U usermanager -c 'select * from users;'
 ```
+
+## Reaching it from other devices (optional)
+On a second machine, install Tailscale on it and on your other devices, sign in to the same account, then run `tailscale serve --bg --https=443 http://localhost:8080` on that machine. The app is then at `https://<machine>.<tailnet>.ts.net`, private to your devices, with a valid certificate. Also add `server.servlet.session.cookie.secure=true` to that machine's `.env` so the login cookie is only sent over HTTPS. Details: `ARCHITECTURE.md` section 14.

@@ -194,7 +194,7 @@ Stop with Ctrl+C, then `docker compose down` (add `-v` only if you want to delet
 - The public SOAP and REST demo services can be slow, change, or disappear. Mitigation: config-driven URLs, WSDL stored locally, WireMock in tests, friendly error in the UI.
 - The SOAP service is plain HTTP, so only send harmless data to it.
 - JAXB/xjc plugin setup varies with the Spring Boot and Java version. Expect some trial and error in step 8.
-- The login travels over plain HTTP (see `ARCHITECTURE.md` section 13). Do not expose the app to the internet without HTTPS or a VPN.
+- The app itself speaks plain HTTP (see `ARCHITECTURE.md` sections 13 and 14). On the Mac mini it sits behind Tailscale Serve (HTTPS, tailnet only). Do not expose it to the internet without HTTPS or a VPN.
 
 ## 8. Definition of done
 - All steps' checks pass, and `./mvnw verify` is green (tests and the coverage check).
