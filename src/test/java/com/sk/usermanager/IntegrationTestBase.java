@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,8 +23,13 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestSecurityConfiguration.class})
+@WithMockUser(username = "tester") // every request is signed in; SecurityTest signs out on purpose
 public abstract class IntegrationTestBase {
+
+    /** Test-only login password (the real one comes from APP_PASSWORD). */
+    protected static final String TEST_USERNAME = "admin";
+    protected static final String TEST_PASSWORD = "test-only-password-123";
 
     protected static final WireMockServer wireMock = new WireMockServer(options().dynamicPort());
 
@@ -33,6 +39,8 @@ public abstract class IntegrationTestBase {
 
     @DynamicPropertySource
     static void externalServices(DynamicPropertyRegistry registry) {
+        registry.add("app.security.username", () -> TEST_USERNAME);
+        registry.add("app.security.password", () -> TEST_PASSWORD);
         registry.add("external.rest.base-url", () -> wireMock.baseUrl() + "/v2");
         registry.add("external.soap.uri", () -> wireMock.baseUrl() + "/soap");
         // short timeouts so the "slow server" tests stay fast

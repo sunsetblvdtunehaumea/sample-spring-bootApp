@@ -28,6 +28,7 @@ body {
     justify-content: space-between;
 }
 .topbar .brand { color: #fff; font-size: 20px; font-weight: bold; text-decoration: none; }
+.topbar nav { display: flex; align-items: center; }
 .topbar nav a { color: #c9d6e8; text-decoration: none; margin-left: 24px; font-size: 15px; }
 .topbar nav a.active { color: #fff; font-weight: bold; text-decoration: underline; }
 
@@ -39,7 +40,7 @@ a { color: var(--link); }
 .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
 .search input[type=text] { width: 300px; }
 
-input[type=text], input[type=number] {
+input[type=text], input[type=number], input[type=password] {
     width: 100%;
     height: 36px;
     padding: 0 12px;
@@ -132,3 +133,14 @@ pre.response {
 [hidden] { display: none !important; }
 
 @media (max-width: 800px) { .cards { grid-template-columns: 1fr; } main { padding: 16px; } }
+
+/* Sign out button in the top bar and the login page */
+.topbar form.signout { display: inline; margin-left: 24px; }
+.topbar button.link { color: #c9d6e8; font-weight: normal; font-size: 15px; }
+.topbar button.link:hover { color: #fff; text-decoration: underline; }
+.note { margin-top: 16px; }
+.login-card { max-width: 400px; margin: 64px auto; }
+.login-card .btn { width: 100%; }
+.alert { padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; font-size: 14px; }
+.alert-error { background: #fdecea; border: 1px solid var(--danger); color: var(--danger); }
+.alert-info { background: #e8f5e9; border: 1px solid var(--primary); color: #1b5e20; }

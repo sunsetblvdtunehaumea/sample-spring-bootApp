@@ -1,19 +1,19 @@
-# User Manager – Architecture (v0.3 – built; see IMPLEMENTATION.md for status)
+# User Manager – Architecture (v0.4 – built, with login; see IMPLEMENTATION.md for status)
 
 A sample Spring Boot app: add/view/edit/delete users (Name, Age, Address, Salary), persist them in a local database, and demonstrate one outbound **REST** call and one outbound **SOAP** call to free public services.
 
 Items marked **[ASSUMPTION]** are defaults that were used when building; see "Decisions and open questions" at the bottom.
 
 ## 1. Goals / non-goals
-- Goals: simple CRUD for users, clear layering, runs locally with one command, shows REST + SOAP client integration.
-- Non-goals: authentication, multi-tenant, production deployment, high availability.
+- Goals: simple CRUD for users, clear layering, runs locally with one command, shows REST + SOAP client integration, everything behind a login (section 13).
+- Non-goals: several user accounts or roles, multi-tenant, production deployment, high availability.
 
 ## 2. High-level architecture
 
 ```
 ┌──────────────┐   HTTP    ┌────────────────────────────────────────────┐
 │   Browser    │ ────────▶ │              Spring Boot app               │
-│ (Thymeleaf   │ ◀──────── │                                            │
+│ (Thymeleaf   │ ◀──────── │  Security    Spring Security filter chain  │
 │  pages + JS) │           │  Web layer   UserPageController (HTML)     │
 └──────────────┘           │              UserController (REST /api)    │
                            │              ExternalController (REST /api)│
@@ -34,6 +34,7 @@ Items marked **[ASSUMPTION]** are defaults that were used when building; see "De
 |---|---|---|
 | Language / runtime | Java (installed: 25; Java 21 LTS also fine) | Already on your machine |
 | Framework | Spring Boot 4.2.1 (as built), Spring Web, Spring Data JPA, Validation | Standard |
+| Security | Spring Security 7: form login, HTTP Basic for scripts, CSRF protection, BCrypt, security headers | Standard, built into Boot; see section 13 |
 | Build | Maven with `mvnw` wrapper **[ASSUMPTION]** | Maven is not installed; wrapper downloads it |
 | Front end | Thymeleaf server-rendered pages + small vanilla JS **[ASSUMPTION]** | Node is not installed; one deployable, no JS build |
 | Database (local) | **PostgreSQL 17 in Docker** (decided) | Production-like, real server; see §5 |
@@ -88,9 +89,12 @@ How to run it locally:
 
 `GET /api/users` accepts `search`, `page`, `size` (max 100), `sort` (id, name, age, address or salary) and `dir` (asc or desc), and answers `{content, page, size, totalElements, totalPages}`.
 
+Every `/api` endpoint needs a login: either the browser session (same-origin calls from the pages) or HTTP Basic credentials (`curl -u`). Without one the answer is 401. See section 13.
+
 Errors are JSON, produced by one `@RestControllerAdvice`: validation or malformed input → 400 (validation errors carry a field→message map), missing user or unknown country → 404, upstream REST/SOAP failure → 502 ("Service unavailable, please try again"). Entities are never exposed directly: the API uses `UserDto`, and the HTML pages use a mutable `UserForm` (same validation rules) that is converted to a `UserDto`.
 
 ## 7. UI pages (Thymeleaf)
+- `/login` – sign-in form (the only public page); every other page has a "Sign out" button in the top bar
 - `/users` – table of users with search, sortable column headers, paging, edit and delete (delete asks for confirmation)
 - `/users/new`, `/users/{id}/edit` – form with the 4 fields and inline validation
 - `/external` – demo page with two cards ("Call REST", "Call SOAP"), each taking a two-letter country code, showing the response or a red error banner
@@ -121,21 +125,22 @@ skTryOut/
     │   │              UserController (REST), UserPageController (HTML)
     │   ├── external/  CountryRestClient, CountrySoapClient, CountryInfo, ExternalProperties,
     │   │              RestClientConfig, SoapClientConfig, ExternalController, ExternalPageController
+    │   ├── security/  SecurityConfig, AppSecurityProperties, LoginAttemptService, LoginAttemptListener, LoginController
     │   └── common/    GlobalExceptionHandler, BadRequestException, NotFoundException, UpstreamServiceException
     ├── main/resources/
     │   ├── application.yml, messages.properties
     │   ├── db/migration/V1__create_users.sql
     │   ├── wsdl/CountryInfoService.wsdl      # JAXB classes are generated from it at build time
-    │   ├── templates/  fragments/layout.html, users/list.html, users/form.html, external.html
+    │   ├── templates/  fragments/layout.html, login.html, users/list.html, users/form.html, external.html
     │   └── static/     css/app.css, js/app.js, js/external.js
     └── test/java/com/sk/usermanager/         # see TESTING.md
 ```
 
 ## 10. Build & run
 ```
-cp .env.example .env            # first time only
+cp .env.example .env            # first time only; then set APP_PASSWORD (12+ characters) in .env
 docker compose up -d db         # start PostgreSQL
-./mvnw spring-boot:run          # http://localhost:8080/users
+./mvnw spring-boot:run          # http://localhost:8080 (sign in with APP_USERNAME / APP_PASSWORD)
 ./mvnw verify                   # tests + coverage check; Docker must be running (Testcontainers)
 ```
 
@@ -147,6 +152,7 @@ docker compose up -d db         # start PostgreSQL
 5. REST client + demo endpoint/page
 6. SOAP client (WSDL → JAXB) + demo endpoint/page
 7. Tests (unit, MockMvc, Testcontainers, WireMock), README
+8. Security: Spring Security login, CSRF, lockout, headers, tests (added afterwards; see section 13)
 
 ## 12. Decisions and open questions
 The app was built with the defaults below. Say so if you want any of them changed.
@@ -158,10 +164,42 @@ The app was built with the defaults below. Say so if you want any of them change
 | 3 | Java version | Installed Java 25 (21 or newer works) |
 | 4 | Public services | World Bank country API (REST) and CountryInfoService (SOAP), both keyless; not tied to the user form |
 | 5 | Address | One text field |
-| 6 | Scope extras | No login; paging and search included; the app itself is not Dockerized |
+| 6 | Scope extras | Paging and search included; the app itself is not Dockerized. The login was added in a second round (section 13) |
 | 7 | Package / group id | `com.sk.usermanager` / `com.sk` |
 | 8 | pgAdmin in the compose file | No |
 
 Decided earlier: database = PostgreSQL in Docker.
 
 Known limitation: concurrent edits of the same user are last-write-wins (no version column).
+
+## 13. Security
+Added after the first working version, because the app was going to be reachable from other machines. Spring Security 7 protects **every page and every `/api` endpoint**. Only the login page and the CSS/JS files are public.
+
+### How a request is handled
+- **Browser:** an anonymous visitor is redirected to `/login`. After signing in they get a session cookie and return to the page they asked for. Every form carries a CSRF token (Thymeleaf adds it automatically), and "Sign out" is a POST with a token.
+- **Script or curl:** `/api/**` accepts HTTP Basic credentials (`curl -u admin:...`). Without credentials the answer is a plain 401. CSRF is skipped only for `/api` requests that carry an `Authorization: Basic` header.
+- **Fetch calls from the pages** (the external-calls demo) use the browser session; a 401 sends the page back to `/login`.
+
+### Controls
+| Concern | Control |
+|---|---|
+| Who may use the app | One account: `APP_USERNAME` (default `admin`) and `APP_PASSWORD`. The password is hashed with BCrypt in memory at startup and never stored in clear text |
+| Weak or missing password | There is **no default password**. The app refuses to start unless `APP_PASSWORD` is set to at least 12 characters, with a message saying so |
+| Password guessing | After 5 wrong passwords in a row the account is locked for 5 minutes (counted from the last attempt); a correct login clears the counter. Only the real account name is counted, so guessing other names does not lock anyone. The answer is the same generic message in every failure case |
+| Cross-site request forgery | CSRF tokens on every state-changing request from a browser session, including `/api` calls made with a session cookie |
+| Basic credentials in browsers | The 401 for `/api` has **no `WWW-Authenticate` header**, so browsers never show a prompt or cache credentials, which would otherwise re-open the CSRF door for the Basic exemption |
+| Session | `HttpOnly` and `SameSite=Lax` cookie, 30-minute idle timeout, new session id at login, session destroyed at sign-out |
+| Script and framing attacks | Content-Security-Policy (`default-src 'self'`, no inline scripts or styles), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Cache-Control: no-store` on signed-in pages |
+| Secrets in the repository | None. Credentials come from environment variables or the git-ignored `.env` file; `.env.example` has an empty `APP_PASSWORD` |
+| Data input | Unchanged: validation on every field, parameterized queries, output escaped by Thymeleaf |
+
+### Decisions
+- **One account from the environment, not a user table.** It is the smallest design that closes the hole. The app has no user-management screens, so roles or a user table would be unused code. A database-backed account table with roles is the natural next step if more people need access.
+- **Form login and Basic together,** because the app has both a browser UI and a JSON API that people will call from scripts.
+- **Non-browser clients get status codes, browsers get redirects.** Spring Security decides by the `Accept` header: a request that asks for HTML is redirected to `/login`; one that does not (curl, scripts) gets 401.
+
+### Known limits
+- **Plain HTTP.** The password and the session cookie cross the network unencrypted, and the cookie cannot be marked `Secure`. Use the app only on a trusted network, or put HTTPS in front of it (a reverse proxy, a Cloudflare tunnel) or reach it through a private VPN such as Tailscale, before using it from the internet. When HTTPS is in place, set `server.servlet.session.cookie.secure=true`.
+- **Single shared account:** no roles, no password-change or reset screen, no multi-factor login, no audit trail of who changed what.
+- **Lockout is in memory.** It resets when the app restarts, and someone who knows the account name can keep the real owner locked out by failing on purpose (a trade-off of lockout schemes). There is no per-IP limit.
+- Credentials typed into a `curl -u` command can end up in shell history.

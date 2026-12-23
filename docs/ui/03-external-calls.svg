@@ -3,8 +3,9 @@
   <rect width="960" height="560" fill="#f7f9fc"/>
   <rect width="960" height="56" fill="#1f3a5f"/>
   <text x="24" y="35" font-size="20" font-weight="bold" fill="#fff">User Manager</text>
-  <text x="700" y="35" font-size="15" fill="#c9d6e8">Users</text>
-  <text x="780" y="35" font-size="15" fill="#fff" font-weight="bold" text-decoration="underline">External calls</text>
+  <text x="610" y="35" font-size="15" fill="#c9d6e8">Users</text>
+  <text x="690" y="35" font-size="15" fill="#fff" font-weight="bold" text-decoration="underline">External calls</text>
+  <text x="840" y="35" font-size="15" fill="#c9d6e8">Sign out</text>
 
   <text x="40" y="100" font-size="24" font-weight="bold" fill="#222">External calls</text>
 

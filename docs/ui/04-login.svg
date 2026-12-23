@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="Helvetica, Arial, sans-serif">
+  <title>Sign-in screen (/login)</title>
+  <rect width="960" height="560" fill="#f7f9fc"/>
+  <rect width="960" height="56" fill="#1f3a5f"/>
+  <text x="24" y="35" font-size="20" font-weight="bold" fill="#fff">User Manager</text>
+
+  <rect x="280" y="140" width="400" height="290" rx="8" fill="#fff" stroke="#c5cfdc"/>
+  <text x="310" y="188" font-size="24" font-weight="bold" fill="#222">Sign in</text>
+
+  <text x="310" y="226" font-size="13" font-weight="bold" fill="#333">Username</text>
+  <rect x="310" y="234" width="340" height="36" rx="4" fill="#fff" stroke="#1565c0" stroke-width="2"/>
+  <text x="324" y="257" font-size="14" fill="#8a94a3">admin</text>
+
+  <text x="310" y="301" font-size="13" font-weight="bold" fill="#333">Password</text>
+  <rect x="310" y="309" width="340" height="36" rx="4" fill="#fff" stroke="#9aa7b8"/>
+  <text x="324" y="333" font-size="16" fill="#222">••••••••••••</text>
+
+  <rect x="310" y="370" width="340" height="34" rx="4" fill="#2e7d32"/>
+  <text x="480" y="392" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">Sign in</text>
+
+  <!-- Error state -->
+  <rect x="280" y="446" width="400" height="40" rx="4" fill="#fdecea" stroke="#c62828"/>
+  <text x="296" y="470" font-size="12" fill="#c62828">Invalid username or password, or the account is temporarily locked.</text>
+
+  <g font-size="12" fill="#6b7686">
+    <text x="40" y="516">• Every page and every /api endpoint needs a login. Only this page and the CSS/JS files are public.</text>
+    <text x="40" y="534">• Five wrong passwords in a row lock the account for five minutes. The red message above is shown for any failure.</text>
+    <text x="40" y="552">• After signing in you land on the page you originally asked for (or /users). "Sign out" is in the top bar of every other page.</text>
+  </g>
+</svg>

@@ -9,9 +9,12 @@
 <body>
 <header class="topbar" th:fragment="header(active)">
     <a class="brand" th:href="@{/users}">User Manager</a>
-    <nav>
+    <nav th:if="${active != 'login'}">
         <a th:href="@{/users}" th:classappend="${active == 'users'} ? 'active'">Users</a>
         <a th:href="@{/external}" th:classappend="${active == 'external'} ? 'active'">External calls</a>
+        <form th:action="@{/logout}" method="post" class="signout">
+            <button type="submit" class="link">Sign out</button>
+        </form>
     </nav>
 </header>
 </body>

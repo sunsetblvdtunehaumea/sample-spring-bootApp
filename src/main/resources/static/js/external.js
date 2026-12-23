@@ -34,6 +34,10 @@
         try {
             var response = await fetch(form.dataset.endpoint + '?code=' + encodeURIComponent(code),
                 {headers: {'Accept': 'application/json'}});
+            if (response.status === 401) {
+                window.location.href = '/login'; // session expired
+                return;
+            }
             var body = await response.json().catch(function () { return {}; });
             if (response.ok) {
                 output.textContent = JSON.stringify(body, null, 2);

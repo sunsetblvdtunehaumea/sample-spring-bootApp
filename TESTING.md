@@ -1,4 +1,4 @@
-# User Manager – Testing Guide (v0.2 – implemented; status in section 8)
+# User Manager – Testing Guide (v0.3 – implemented, including security; status in section 8)
 
 Test strategy for the app in `ARCHITECTURE.md`, built as described in `IMPLEMENTATION.md`. Screens are in `docs/ui/`.
 
@@ -108,6 +108,35 @@ SOAP:
 | S5 | Response delayed past the timeout | `UpstreamServiceException` |
 | S6 | Code "INDIA" or "1" | 400, and no outbound call made |
 
+### 3.6b Security (`SecurityTest`, plus two unit-test classes)
+`SecurityTest` builds its own MockMvc with Spring Security and **no** automatic CSRF token and nobody signed in, so the protections are exercised for real. All the other integration tests run as a signed-in user with a CSRF token added automatically (`IntegrationTestBase`, `TestSecurityConfiguration`), so they test features, not login.
+
+| ID | Case | Expected |
+|---|---|---|
+| X1 | Anonymous browser request (`Accept: text/html`) to `/`, `/users`, `/users/new`, `/users/1/edit`, `/external`, an unknown URL | 302 to `/login` |
+| X2 | Anonymous GET of `/api/users`, `/api/users/1`, both external endpoints | 401, **no** `WWW-Authenticate` header |
+| X3 | Anonymous POST to `/api/users` (no token, no credentials) | 403; nothing saved |
+| X4 | `/login`, `/css/app.css`, `/js/app.js`, `/js/external.js` | 200 without login; login page has no "Sign out" |
+| X5 | Form login with the correct password | 302 to `/users`, signed in |
+| X6 | Wrong password; unknown user; empty fields | 302 to `/login?error`, not signed in; same message for all; page says "Invalid username or password" |
+| X7 | Visit `/users/new` anonymously, then sign in | Lands back on `/users/new` |
+| X8 | Signed-in `/users` page | 200, has "Sign out" and a hidden `_csrf` field; `/login` while signed in redirects to `/users` |
+| X9 | Sign out (POST `/logout` with token) | 302 to `/login?logout`, session invalid, `/users` redirects to login again |
+| X10 | Form POST from a session without a CSRF token (create, delete, logout) | 403; nothing changed |
+| X11 | Same POST with a token | Works |
+| X12 | `/api` POST from a session without a token | 403; nothing saved |
+| X13 | HTTP Basic with the correct password: GET and POST on `/api/users` with no token | 200 and 201 |
+| X14 | Basic with a wrong password or unknown user | 401, no challenge header |
+| X15 | Basic credentials on an HTML form POST without a token | 403 (the CSRF exemption covers only `/api`) |
+| X16 | Five wrong passwords, then the correct one | Still refused (API and form login) |
+| X17 | Four wrong passwords, a success, four more wrong, then correct | Works: success resets the counter |
+| X18 | Ten wrong passwords for other usernames, then the real login | Works: other names never lock the real account |
+| X19 | Headers on `/login` | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, a CSP with `default-src 'self'`, `frame-ancestors 'none'`, and no `unsafe-inline` |
+| X20 | Signed-in page | `Cache-Control` contains `no-store` |
+| X21 | Login page | Never contains the real password; password box has `type="password"` and `autocomplete="current-password"` |
+| L1–L6 | `LoginAttemptServiceTest` with a movable clock: lock at the configured count, unlock after the duration, another failure while locked extends the lock, success clears, names are case-insensitive and independent, counting restarts after the lock expires | As described |
+| C1–C5 | `AppSecurityPropertiesTest`: no password, blank password, 11-character password, 12-character password with defaults, blank username | The first, second, third and fifth stop startup (the message names `APP_PASSWORD` or "at least 12 characters"); the fourth starts with `admin`, 5 attempts and 5 minutes |
+
 ### 3.7 Integration (full app, real DB, stubbed externals)
 | ID | Flow | Expected |
 |---|---|---|
@@ -145,7 +174,7 @@ Other:
 
 ## 5. Running the tests
 ```
-./mvnw test                         # all 101 tests (Docker must be running)
+./mvnw test                         # all 133 tests (Docker must be running)
 ./mvnw verify                       # same, plus the coverage report and the 80% check
 ./mvnw test -Dtest=UserServiceTest  # a single class
 ```
@@ -163,7 +192,7 @@ Performance and load testing, security testing beyond HTML-escaping and input va
 
 ## 8. Status (2026-12-22)
 
-Automated: **101 tests, all passing** (`./mvnw verify`), 97.8% line coverage (floor 80%). Every case ID in section 3 has a test, plus a second round of negative and edge cases.
+Automated: **133 tests, all passing** (`./mvnw verify`), 98.4% line coverage (floor 80%). Every case ID in section 3 has a test, plus a second round of negative and edge cases and the security tests. (Before the login was added: 101 tests, 97.8%.)
 
 | Test class | Tests | Covers |
 |---|---|---|
@@ -178,6 +207,9 @@ Automated: **101 tests, all passing** (`./mvnw verify`), 97.8% line coverage (fl
 | `UserApiNegativeTest` | 14 | See below |
 | `UserPagesNegativeTest` | 11 | See below |
 | `ExternalNegativeTest` | 14 | See below |
+| `SecurityTest` | 21 | X1–X21 |
+| `LoginAttemptServiceTest` | 6 | L1–L6 |
+| `AppSecurityPropertiesTest` | 5 | C1–C5 |
 
 Negative and edge cases added in the second round:
 - **API:** invalid PUT body (old values kept), delete of a missing user, non-numeric id or page, text in number fields, salary with too many digits, largest allowed salary, name length boundary (100 and 101), empty body and `{}`, wrong content type (415) and wrong method (405), `%` and `_` searched as plain characters, SQL-injection-style search text, negative page and oversized page size, unknown sort direction, Unicode names and trimmed spaces.
@@ -194,3 +226,14 @@ Manual checklist, checked by hand so far (curl, a headless-Chrome screenshot, an
 - Done: add, edit and delete users; validation messages; search; HTML escaping; list and form pages look like the SVG mockups; the external page returns data for IN on both cards and shows the red banner for an unknown code (ZZ); live calls to both public services worked.
 - Confirmed by the project owner: data survives an app restart and `docker compose restart db`; the Delete confirmation dialog works; column-header sorting works; with Wi-Fi off, both external calls show the red error banner; a fresh start after `docker compose down -v` recreates the table.
 - Everything on the manual checklist is now checked. The only open item is the optional `@Tag("live")` smoke test, which is not written.
+
+### Security: checked against the real running server (with curl)
+On 2026-12-22, with the app started on a spare port and the real PostgreSQL, using a generated password: anonymous page request redirected to `/login`; anonymous `/api/users` gave 401 with no challenge header; the login page, CSS and JS were public; a wrong password went to `/login?error`; a login **without** a CSRF token gave 403; the correct password went to `/users` and set a cookie marked `HttpOnly; SameSite=Lax`; the page and the external API worked with the session; `curl -u` created a user without a token; Basic with a wrong password gave 401; a session POST without a token gave 403; sign-out went to `/login?logout` and pages redirected to login afterwards. Starting the app without `APP_PASSWORD` failed with a message naming the variable. The login page was screenshotted in headless Chrome and matches `docs/ui/04-login.svg`.
+
+**Found while doing this:** the first run of the curl checks silently hit the older copy of the app that was already running on port 8080 (it had no login), because the new one could not bind the port. The numbers looked plausible but were from the wrong program. The checks were redone on port 8089. A reminder to confirm which process answers.
+
+### Security: still to check by a person, in a browser
+- [ ] Sign in with the right password, add a user, sign out; the Back button does not show the user list again without signing in.
+- [ ] A wrong password shows the red message on the login page; five wrong ones in a row lock the account for five minutes (the right password is refused during that time and accepted afterwards).
+- [ ] The "Sign out" button looks right in the top bar on all three pages, and the external-calls page still works (Call REST, Call SOAP).
+- [ ] Open `/external` in a signed-in tab, sign out in another tab, click "Call REST": the page returns to the login screen.

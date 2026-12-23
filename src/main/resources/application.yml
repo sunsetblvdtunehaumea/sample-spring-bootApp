@@ -1,6 +1,8 @@
 spring:
   application:
     name: usermanager
+  config:
+    import: optional:file:./.env[.properties]   # lets a local .env file supply DB_* and APP_* values
   datasource:
     url: jdbc:postgresql://localhost:5432/usermanager
     username: ${DB_USER:usermanager}
@@ -16,6 +18,17 @@ server:
   servlet:
     session:
       tracking-modes: cookie
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+
+app:
+  security:
+    username: ${APP_USERNAME:admin}
+    password: ${APP_PASSWORD:}      # no default on purpose; the app will not start without a password of 12+ characters
+    max-failed-attempts: 5
+    lock-duration: 5m
 
 external:
   rest:
