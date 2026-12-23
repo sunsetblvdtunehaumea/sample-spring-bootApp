@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('External calls')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('external')}"></header>
+<main>
+    <h1>External calls</h1>
+
+    <div class="cards">
+        <section class="card" id="rest-card">
+            <h2>REST call</h2>
+            <p class="sub">World Bank API · GET /v2/country/{code}</p>
+            <form class="call-form" data-endpoint="/api/external/rest/country" data-target="rest">
+                <div class="row">
+                    <div class="field">
+                        <label for="rest-code">Country ISO code</label>
+                        <input type="text" id="rest-code" name="code" value="IN" maxlength="2" autocomplete="off">
+                    </div>
+                    <button type="submit" class="btn btn-blue">Call REST</button>
+                </div>
+            </form>
+            <div class="response-label">Response</div>
+            <pre class="response" id="rest-response" aria-live="polite"></pre>
+        </section>
+
+        <section class="card" id="soap-card">
+            <h2>SOAP call</h2>
+            <p class="sub">CountryInfoService · CapitalCity(sCountryISOCode)</p>
+            <form class="call-form" data-endpoint="/api/external/soap/country" data-target="soap">
+                <div class="row">
+                    <div class="field">
+                        <label for="soap-code">Country ISO code</label>
+                        <input type="text" id="soap-code" name="code" value="IN" maxlength="2" autocomplete="off">
+                    </div>
+                    <button type="submit" class="btn btn-purple">Call SOAP</button>
+                </div>
+            </form>
+            <div class="response-label">Response</div>
+            <pre class="response" id="soap-response" aria-live="polite"></pre>
+        </section>
+    </div>
+
+    <div class="banner-error" id="error-banner" role="alert" hidden></div>
+    <p class="sub" style="margin-top: 16px;">A spinner shows while a call is in progress (timeout 10 s).</p>
+</main>
+<script th:src="@{/js/external.js}"></script>
+</body>
+</html>

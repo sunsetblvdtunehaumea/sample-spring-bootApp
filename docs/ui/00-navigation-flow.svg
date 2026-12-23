@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360" viewBox="0 0 960 360" font-family="Helvetica, Arial, sans-serif">
+  <title>Navigation flow</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#44546a"/>
+    </marker>
+  </defs>
+  <rect width="960" height="360" fill="#f7f9fc"/>
+  <text x="40" y="44" font-size="22" font-weight="bold" fill="#222">Navigation flow</text>
+
+  <!-- Boxes -->
+  <rect x="60" y="120" width="220" height="90" rx="8" fill="#e3eefc" stroke="#1565c0" stroke-width="2"/>
+  <text x="170" y="158" font-size="16" font-weight="bold" fill="#222" text-anchor="middle">Users list</text>
+  <text x="170" y="180" font-size="12" fill="#555" text-anchor="middle">/users  (home)</text>
+
+  <rect x="400" y="120" width="220" height="90" rx="8" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+  <text x="510" y="158" font-size="16" font-weight="bold" fill="#222" text-anchor="middle">User form</text>
+  <text x="510" y="180" font-size="12" fill="#555" text-anchor="middle">/users/new · /users/{id}/edit</text>
+
+  <rect x="680" y="250" width="220" height="80" rx="8" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+  <text x="790" y="285" font-size="16" font-weight="bold" fill="#222" text-anchor="middle">External calls</text>
+  <text x="790" y="307" font-size="12" fill="#555" text-anchor="middle">/external</text>
+
+  <!-- Arrows -->
+  <line x1="280" y1="145" x2="398" y2="145" stroke="#44546a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="339" y="136" font-size="12" fill="#333" text-anchor="middle">Add / Edit</text>
+  <line x1="398" y1="190" x2="282" y2="190" stroke="#44546a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="339" y="208" font-size="12" fill="#333" text-anchor="middle">Save / Cancel</text>
+
+  <path d="M 240 212 L 240 290 L 678 290" fill="none" stroke="#44546a" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+  <text x="460" y="282" font-size="12" fill="#333" text-anchor="middle">"External calls" in top nav (available from any page)</text>
+
+  <text x="40" y="344" font-size="12" fill="#6b7686">Delete happens on the list page (confirmation, then the row disappears). The top nav (Users · External calls) is on every page.</text>
+</svg>

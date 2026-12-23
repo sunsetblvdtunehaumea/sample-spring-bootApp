@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Users')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('users')}"></header>
+<main>
+    <h1>Users</h1>
+
+    <div class="flash" th:if="${message}" th:text="${message}">User saved</div>
+
+    <div class="toolbar">
+        <form th:action="@{/users}" method="get" class="search">
+            <input type="text" name="search" th:value="${search}" placeholder="Search by name…" aria-label="Search by name">
+            <input type="hidden" name="sort" th:value="${sort}">
+            <input type="hidden" name="dir" th:value="${dir}">
+        </form>
+        <a class="btn btn-primary" th:href="@{/users/new}">+ Add user</a>
+    </div>
+
+    <table class="data" th:if="${!users.isEmpty()}">
+        <thead>
+        <tr>
+            <th th:each="col : ${ {'id','name','age','address','salary'} }"
+                th:classappend="${col == 'salary'} ? 'num'">
+                <a th:href="@{/users(search=${search}, sort=${col}, dir=${sort == col and dir == 'asc' ? 'desc' : 'asc'})}">
+                    <span th:text="${col == 'id' ? 'ID' : #strings.capitalize(col)}">Name</span><span
+                        th:if="${sort == col}" th:text="${dir == 'asc' ? ' ▲' : ' ▼'}"></span>
+                </a>
+            </th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="u : ${users.content}">
+            <td th:text="${u.id()}">1</td>
+            <td th:text="${u.name()}">Asha Raman</td>
+            <td th:text="${u.age()}">34</td>
+            <td th:text="${u.address()}">12 MG Road, Chennai</td>
+            <td class="num" th:text="${#numbers.formatDecimal(u.salary(), 1, 'COMMA', 2, 'POINT')}">72,500.00</td>
+            <td class="actions">
+                <a th:href="@{/users/{id}/edit(id=${u.id()})}">Edit</a>
+                <form th:action="@{/users/{id}/delete(id=${u.id()})}" method="post" class="inline"
+                      th:attr="data-confirm=${'Delete ' + u.name() + '?'}">
+                    <button type="submit" class="link danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p class="empty" th:if="${users.isEmpty()}"
+       th:text="${search.isBlank()} ? 'No users yet. Add the first one.' : 'No users match your search.'">
+        No users yet. Add the first one.</p>
+
+    <div class="pager" th:if="${users.totalElements > 0}">
+        <span th:text="${'Showing ' + (users.number * users.size + 1) + '–' + (users.number * users.size + users.numberOfElements) + ' of ' + users.totalElements}">Showing 1–4 of 4</span>
+        <span class="pages">
+            <a th:if="${users.hasPrevious()}"
+               th:href="@{/users(search=${search}, sort=${sort}, dir=${dir}, page=${users.number - 1})}">‹ Prev</a>
+            <span th:unless="${users.hasPrevious()}" class="disabled">‹ Prev</span>
+            <strong th:text="${'[' + (users.number + 1) + ']'}">[1]</strong>
+            <a th:if="${users.hasNext()}"
+               th:href="@{/users(search=${search}, sort=${sort}, dir=${dir}, page=${users.number + 1})}">Next ›</a>
+            <span th:unless="${users.hasNext()}" class="disabled">Next ›</span>
+        </span>
+    </div>
+</main>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

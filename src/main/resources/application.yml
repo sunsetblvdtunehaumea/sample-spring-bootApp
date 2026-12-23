@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: usermanager
+  datasource:
+    url: jdbc:postgresql://localhost:5432/usermanager
+    username: ${DB_USER:usermanager}
+    password: ${DB_PASSWORD:change-me-locally}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+server:
+  servlet:
+    session:
+      tracking-modes: cookie
+
+external:
+  rest:
+    base-url: https://api.worldbank.org/v2
+    connect-timeout: 5s
+    read-timeout: 10s
+  soap:
+    uri: http://webservices.oorsprong.org/websamples.countryinfo/CountryInfoService.wso
+    connect-timeout: 5s
+    read-timeout: 10s

@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:17
+    container_name: usermanager-db
+    environment:
+      POSTGRES_DB: usermanager
+      POSTGRES_USER: ${DB_USER:-usermanager}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me-locally}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

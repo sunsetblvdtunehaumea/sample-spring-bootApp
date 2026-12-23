@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="Helvetica, Arial, sans-serif">
+  <title>Users list screen (/users)</title>
+  <rect width="960" height="560" fill="#f7f9fc"/>
+  <!-- Header -->
+  <rect width="960" height="56" fill="#1f3a5f"/>
+  <text x="24" y="35" font-size="20" font-weight="bold" fill="#fff">User Manager</text>
+  <text x="700" y="35" font-size="15" fill="#fff" font-weight="bold" text-decoration="underline">Users</text>
+  <text x="780" y="35" font-size="15" fill="#c9d6e8">External calls</text>
+
+  <text x="40" y="112" font-size="24" font-weight="bold" fill="#222">Users</text>
+
+  <!-- Search + add -->
+  <rect x="40" y="130" width="300" height="36" rx="4" fill="#fff" stroke="#9aa7b8"/>
+  <text x="54" y="153" font-size="14" fill="#8a94a3">Search by name…</text>
+  <rect x="780" y="130" width="140" height="36" rx="4" fill="#2e7d32"/>
+  <text x="850" y="153" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">+ Add user</text>
+
+  <!-- Table header -->
+  <rect x="40" y="190" width="880" height="36" fill="#e3e9f1" stroke="#c5cfdc"/>
+  <g font-size="13" font-weight="bold" fill="#333">
+    <text x="56" y="213">ID</text><text x="110" y="213">Name ▲</text><text x="290" y="213">Age</text>
+    <text x="350" y="213">Address</text><text x="640" y="213">Salary</text><text x="790" y="213">Actions</text>
+  </g>
+
+  <!-- Rows -->
+  <g font-size="14" fill="#222">
+    <rect x="40" y="226" width="880" height="40" fill="#fff" stroke="#dde3ec"/>
+    <text x="56" y="251">1</text><text x="110" y="251">Asha Raman</text><text x="290" y="251">34</text>
+    <text x="350" y="251">12 MG Road, Chennai</text><text x="640" y="251">72,500.00</text>
+
+    <rect x="40" y="266" width="880" height="40" fill="#fbfcfe" stroke="#dde3ec"/>
+    <text x="56" y="291">2</text><text x="110" y="291">John Smith</text><text x="290" y="291">45</text>
+    <text x="350" y="291">221B Baker St, London</text><text x="640" y="291">95,000.00</text>
+
+    <rect x="40" y="306" width="880" height="40" fill="#fff" stroke="#dde3ec"/>
+    <text x="56" y="331">3</text><text x="110" y="331">Li Wei</text><text x="290" y="331">29</text>
+    <text x="350" y="331">8 Nanjing Rd, Shanghai</text><text x="640" y="331">61,250.50</text>
+
+    <rect x="40" y="346" width="880" height="40" fill="#fbfcfe" stroke="#dde3ec"/>
+    <text x="56" y="371">4</text><text x="110" y="371">Maria Garcia</text><text x="290" y="371">52</text>
+    <text x="350" y="371">Calle Mayor 5, Madrid</text><text x="640" y="371">88,000.00</text>
+  </g>
+  <!-- Row actions -->
+  <g font-size="14" font-weight="bold">
+    <g fill="#1565c0"><text x="790" y="251">Edit</text><text x="790" y="291">Edit</text><text x="790" y="331">Edit</text><text x="790" y="371">Edit</text></g>
+    <g fill="#c62828"><text x="840" y="251">Delete</text><text x="840" y="291">Delete</text><text x="840" y="331">Delete</text><text x="840" y="371">Delete</text></g>
+  </g>
+
+  <!-- Pagination -->
+  <text x="40" y="420" font-size="13" fill="#555">Showing 1–4 of 4</text>
+  <text x="920" y="420" font-size="14" fill="#555" text-anchor="end">‹ Prev   [1]   Next ›</text>
+
+  <!-- Notes -->
+  <g font-size="12" fill="#6b7686">
+    <text x="40" y="480">Notes</text>
+    <text x="40" y="500">• Search filters by name. Clicking a column header sorts by it.</text>
+    <text x="40" y="518">• Delete asks for confirmation before removing the user.</text>
+    <text x="40" y="536">• Salary is shown with two decimals. Empty list shows "No users yet. Add the first one."</text>
+  </g>
+</svg>

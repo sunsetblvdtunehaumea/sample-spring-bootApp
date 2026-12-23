@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" font-family="Helvetica, Arial, sans-serif">
+  <title>External calls demo screen (/external)</title>
+  <rect width="960" height="560" fill="#f7f9fc"/>
+  <rect width="960" height="56" fill="#1f3a5f"/>
+  <text x="24" y="35" font-size="20" font-weight="bold" fill="#fff">User Manager</text>
+  <text x="700" y="35" font-size="15" fill="#c9d6e8">Users</text>
+  <text x="780" y="35" font-size="15" fill="#fff" font-weight="bold" text-decoration="underline">External calls</text>
+
+  <text x="40" y="100" font-size="24" font-weight="bold" fill="#222">External calls</text>
+
+  <!-- REST card -->
+  <rect x="40" y="120" width="430" height="360" rx="8" fill="#fff" stroke="#c5cfdc"/>
+  <text x="60" y="152" font-size="17" font-weight="bold" fill="#222">REST call</text>
+  <text x="60" y="172" font-size="12" fill="#6b7686">World Bank API · GET /v2/country/{code}</text>
+  <text x="60" y="206" font-size="13" font-weight="bold" fill="#333">Country ISO code</text>
+  <rect x="60" y="214" width="260" height="36" rx="4" fill="#fff" stroke="#9aa7b8"/>
+  <text x="74" y="237" font-size="14" fill="#222">IN</text>
+  <rect x="334" y="214" width="116" height="36" rx="4" fill="#1565c0"/>
+  <text x="392" y="237" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">Call REST</text>
+  <text x="60" y="280" font-size="13" font-weight="bold" fill="#333">Response</text>
+  <rect x="60" y="288" width="390" height="170" rx="4" fill="#0f1b2d"/>
+  <g font-family="Menlo, Consolas, monospace" font-size="12" fill="#b9e4c9">
+    <text x="74" y="312">{</text>
+    <text x="90" y="330">"isoCode": "IN",</text>
+    <text x="90" y="348">"name": "India",</text>
+    <text x="90" y="366">"capital": "New Delhi",</text>
+    <text x="90" y="384">"region": "South Asia",</text>
+    <text x="90" y="402">"incomeLevel": "Lower middle income"</text>
+    <text x="74" y="420">}</text>
+  </g>
+
+  <!-- SOAP card -->
+  <rect x="490" y="120" width="430" height="360" rx="8" fill="#fff" stroke="#c5cfdc"/>
+  <text x="510" y="152" font-size="17" font-weight="bold" fill="#222">SOAP call</text>
+  <text x="510" y="172" font-size="12" fill="#6b7686">CountryInfoService · CapitalCity(sCountryISOCode)</text>
+  <text x="510" y="206" font-size="13" font-weight="bold" fill="#333">Country ISO code</text>
+  <rect x="510" y="214" width="260" height="36" rx="4" fill="#fff" stroke="#9aa7b8"/>
+  <text x="524" y="237" font-size="14" fill="#222">IN</text>
+  <rect x="784" y="214" width="116" height="36" rx="4" fill="#6a1b9a"/>
+  <text x="842" y="237" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">Call SOAP</text>
+  <text x="510" y="280" font-size="13" font-weight="bold" fill="#333">Response</text>
+  <rect x="510" y="288" width="390" height="170" rx="4" fill="#0f1b2d"/>
+  <g font-family="Menlo, Consolas, monospace" font-size="12" fill="#b9e4c9">
+    <text x="524" y="312">&lt;CapitalCityResponse&gt;</text>
+    <text x="540" y="332">&lt;CapitalCityResult&gt;</text>
+    <text x="556" y="350">New Delhi</text>
+    <text x="540" y="368">&lt;/CapitalCityResult&gt;</text>
+    <text x="524" y="386">&lt;/CapitalCityResponse&gt;</text>
+  </g>
+
+  <!-- Error state -->
+  <rect x="40" y="494" width="880" height="36" rx="4" fill="#fdecea" stroke="#c62828"/>
+  <text x="56" y="517" font-size="13" fill="#c62828">Error state: if the public service is down or slow, show "Service unavailable, please try again" here (HTTP 502 from the backend).</text>
+  <text x="40" y="550" font-size="12" fill="#6b7686">A spinner replaces the response box while a call is in progress (timeout 10 s).</text>
+</svg>
