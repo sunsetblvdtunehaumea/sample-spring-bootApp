@@ -1,4 +1,4 @@
-# User Manager – Testing Guide (v0.3 – implemented, including security; status in section 8)
+# User Manager – Testing Guide (v0.4 – implemented, including security and deployment; status in section 8)
 
 Test strategy for the app in `ARCHITECTURE.md`, built as described in `IMPLEMENTATION.md`. Screens are in `docs/ui/`.
 
@@ -16,6 +16,9 @@ Layers, from bottom to top:
 | Web (controller) | Routes, status codes, JSON, validation errors, HTML forms | `@SpringBootTest` + MockMvc | Yes |
 | Client | REST and SOAP clients, timeouts, error mapping (through the full stack) | `@SpringBootTest` + MockMvc + WireMock | Yes |
 | Integration | Whole app, real DB, stubbed externals | `@SpringBootTest`, Testcontainers, WireMock | Yes |
+| Security | Login, CSRF, lockout, headers, startup rules | `@SpringBootTest` + MockMvc with Spring Security, unit tests | Yes (except the two unit-test classes) |
+| Real server | The actual session cookie and redirects over a real HTTP connection, with and without the HTTPS proxy setting | `@SpringBootTest(RANDOM_PORT)`, `java.net.http.HttpClient`, Testcontainers | Yes |
+| Deployment | The running copy on the second machine, over HTTPS | curl, Chrome, phone | n/a |
 | Manual / smoke | Look and feel, live public services | Browser, curl | Yes |
 
 ## 2. Setup
@@ -137,6 +140,18 @@ SOAP:
 | L1–L6 | `LoginAttemptServiceTest` with a movable clock: lock at the configured count, unlock after the duration, another failure while locked extends the lock, success clears, names are case-insensitive and independent, counting restarts after the lock expires | As described |
 | C1–C5 | `AppSecurityPropertiesTest`: no password, blank password, 11-character password, 12-character password with defaults, blank username | The first, second, third and fifth stop startup (the message names `APP_PASSWORD` or "at least 12 characters"); the fourth starts with `admin`, 5 attempts and 5 minutes |
 
+### 3.6c Session cookie and proxy behaviour (real server)
+MockMvc never starts a web server, so it cannot show the real `Set-Cookie` header or how redirects look behind a proxy. These tests start the embedded server on a random port and talk to it with a plain HTTP client, doing the real sign-in (fetch `/login`, read the CSRF token, post the form). `SessionCookieDefaultTest` runs with default settings (local development); `SessionCookieSecureTest` runs with `server.servlet.session.cookie.secure=true`, as on the Mac mini.
+
+| ID | Case | Expected |
+|---|---|---|
+| K1 | Default settings: session cookie after sign-in | `HttpOnly` and `SameSite=Lax`, **no** `Secure` (so `http://localhost` development keeps working) |
+| K2 | Session id before and after sign-in | Different (protection against session fixation) |
+| K3 | Anonymous request for a page, default settings | 302 with `Location: /login`, a **relative** address |
+| K4 | Secure setting on: session cookie after sign-in | `Secure`, `HttpOnly` and `SameSite=Lax` |
+| K5 | Secure setting on, request arrives through the HTTPS proxy (`X-Forwarded-Proto: https` and a forwarded host) | Redirect is still the relative `/login`, so the browser stays on `https://` (an absolute `http://` address would drop it out of HTTPS) |
+| K6 | Same proxy headers, anonymous call to `/api/users` | 401, not a redirect |
+
 ### 3.7 Integration (full app, real DB, stubbed externals)
 | ID | Flow | Expected |
 |---|---|---|
@@ -172,9 +187,37 @@ Other:
 - [x] A name such as `<b>x</b>` shows as plain text, not bold
 - [x] `docker compose down -v` then start again; the app recreates the table through Flyway
 
+### Deployment checks (the Mac mini copy, over Tailscale and HTTPS)
+`[x]` = checked on 2026-12-22 with curl, by Claude from the laptop, or by the project owner where noted; `[ ]` = still to do by a person.
+
+Reachability and speed:
+- [x] The app answers on the mini itself, and from the laptop on the home-network address and the Tailscale address
+- [x] Tailscale shows laptop, phone and mini connected under the same account; a ping between laptop and mini is a direct connection
+- [x] Page loads in well under a second (about 0.04 s) while the mini is awake. **Found:** with the mini asleep, requests time out (Chrome: `ERR_CONNECTION_TIMED_OUT`); fixed by `caffeinate` (see `ARCHITECTURE.md` section 15). Confirmed fast again by the project owner
+- [x] Chrome blocked the LAN address (`ERR_ADDRESS_UNREACHABLE`) until Chrome was allowed under macOS Local Network privacy; Safari worked throughout (confirmed by the project owner)
+
+HTTPS:
+- [x] `https://<machine>.<tailnet>.ts.net/login` returns 200 with a trusted Let's Encrypt certificate (verify result 0, valid to March 2027)
+- [x] `tailscale serve status` shows the proxy and "tailnet only" (not public)
+- [x] Sign-in over HTTPS lands on `/users`; the session cookie has `Secure; HttpOnly; SameSite=Lax`
+- [x] Anonymous page request redirects to `/login`; anonymous `/api/users` gives 401
+- [x] The external-calls API works through the HTTPS address (SOAP "IN" returns New Delhi)
+- [ ] In Chrome on the laptop, the address bar shows the padlock (not "Not Secure") and you can sign in and use all three pages
+- [ ] On the phone with the Tailscale switch on, the same `https://` address loads and you can sign in
+- [ ] With the Tailscale switch **off** on the phone, the address does not load (private by design)
+- [ ] On the phone with mobile data (Wi-Fi off) and Tailscale on, the address still loads
+
+Operations (after a change or restart):
+- [x] After redeploying, `/login` returns 200 and the old version's process is gone
+- [x] The old login name is refused after the owner changed `APP_USERNAME` (checked on both machines), and the new one works for form login and `curl -u`
+- [x] The repository history and the public `.env.example` contain no real username or password
+- [ ] After a reboot of the mini: PostgreSQL and Tailscale come back by themselves; the app and `caffeinate` need starting again (documented in `ARCHITECTURE.md` section 15)
+- [ ] Restarting the app signs everyone out and clears the lockout; the data is still there
+- [ ] Certificate check: `tailscale cert` renewal is automatic; open the address in about 60 days and confirm it is still trusted
+
 ## 5. Running the tests
 ```
-./mvnw test                         # all 133 tests (Docker must be running)
+./mvnw test                         # all 139 tests (Docker must be running)
 ./mvnw verify                       # same, plus the coverage report and the 80% check
 ./mvnw test -Dtest=UserServiceTest  # a single class
 ```
@@ -188,11 +231,11 @@ Other:
 - Every bug fixed later gets a test that fails without the fix.
 
 ## 7. Out of scope (for this sample)
-Performance and load testing, security testing beyond HTML-escaping and input validation, browser-automation (Selenium/Playwright) tests, and accessibility audits. Browser automation could be added later if the UI grows.
+Performance and load testing, penetration testing and dependency vulnerability scanning (the login, CSRF, lockout and header behaviour *is* tested; see 3.6b and 3.6c), browser-automation (Selenium/Playwright) tests, and accessibility audits. Browser automation could be added later if the UI grows. Also not automated: the Tailscale network itself and the HTTPS certificate (checked by hand, section 4).
 
 ## 8. Status (2026-12-22)
 
-Automated: **133 tests, all passing** (`./mvnw verify`), 98.4% line coverage (floor 80%). Every case ID in section 3 has a test, plus a second round of negative and edge cases and the security tests. (Before the login was added: 101 tests, 97.8%.)
+Automated: **139 tests, all passing** (`./mvnw verify`), 98.4% line coverage (floor 80%). Every case ID in section 3 has a test, plus a second round of negative and edge cases, the security tests and the real-server cookie tests. (History: 62 tests at first delivery, 101 after the negative tests, 133 with the login, 139 with the cookie tests.)
 
 | Test class | Tests | Covers |
 |---|---|---|
@@ -210,6 +253,8 @@ Automated: **133 tests, all passing** (`./mvnw verify`), 98.4% line coverage (fl
 | `SecurityTest` | 21 | X1–X21 |
 | `LoginAttemptServiceTest` | 6 | L1–L6 |
 | `AppSecurityPropertiesTest` | 5 | C1–C5 |
+| `SessionCookieDefaultTest` | 3 | K1–K3 |
+| `SessionCookieSecureTest` | 3 | K4–K6 |
 
 Negative and edge cases added in the second round:
 - **API:** invalid PUT body (old values kept), delete of a missing user, non-numeric id or page, text in number fields, salary with too many digits, largest allowed salary, name length boundary (100 and 101), empty body and `{}`, wrong content type (415) and wrong method (405), `%` and `_` searched as plain characters, SQL-injection-style search text, negative page and oversized page size, unknown sort direction, Unicode names and trimmed spaces.
@@ -237,3 +282,9 @@ On 2026-12-22, with the app started on a spare port and the real PostgreSQL, usi
 - [ ] A wrong password shows the red message on the login page; five wrong ones in a row lock the account for five minutes (the right password is refused during that time and accepted afterwards).
 - [ ] The "Sign out" button looks right in the top bar on all three pages, and the external-calls page still works (Call REST, Call SOAP).
 - [ ] Open `/external` in a signed-in tab, sign out in another tab, click "Call REST": the page returns to the login screen.
+
+### Deployment and security follow-ups found during real use
+- **Mini asleep gave timeouts.** Not an app bug, but easy to mistake for one. Documented in `ARCHITECTURE.md` section 15; the check is in the deployment list above.
+- **Relative redirects are what make HTTPS work.** The first version of tests K3 and K5 expected an absolute address; the real server sends a relative `/login`, which is the safer behaviour behind a proxy. The tests now pin it, so a future change to absolute redirects (which would break HTTPS) fails a test.
+- **A wrong-server mistake worth remembering:** an earlier curl run was answered by an older copy still running on port 8080. When a check passes suspiciously easily, confirm which process answered (`lsof -iTCP:8080 -sTCP:LISTEN`).
+- **Still not covered by any test:** real behaviour of the Tailscale proxy itself, certificate renewal, the lockout across a restart (it resets by design), and the phone's browser.

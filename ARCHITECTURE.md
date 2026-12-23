@@ -1,8 +1,17 @@
-# User Manager – Architecture (v0.4 – built, with login; see IMPLEMENTATION.md for status)
+# User Manager – Architecture (v0.5 – built, secured, deployed; see IMPLEMENTATION.md for status)
 
 A sample Spring Boot app: add/view/edit/delete users (Name, Age, Address, Salary), persist them in a local database, and demonstrate one outbound **REST** call and one outbound **SOAP** call to free public services.
 
 Items marked **[ASSUMPTION]** are defaults that were used when building; see "Decisions and open questions" at the bottom.
+
+## Revision history
+| Version | What changed |
+|---|---|
+| 0.1 | First draft (H2 as the default database) |
+| 0.2 | PostgreSQL 17 in Docker became the only database; Testcontainers for tests |
+| 0.3 | Built. The REST demo moved from REST Countries to the World Bank API (REST Countries retired v3.1 and its new version needs a key). Pages bind to `UserForm`. Questions answered with defaults (section 12) |
+| 0.4 | Spring Security login added (section 13) |
+| 0.5 | Deployed to a second machine (a Mac mini), reached privately over Tailscale with HTTPS (sections 14 and 15); real-server tests for the session cookie and proxy behaviour |
 
 ## 1. Goals / non-goals
 - Goals: simple CRUD for users, clear layering, runs locally with one command, shows REST + SOAP client integration, everything behind a login (section 13).
@@ -35,6 +44,8 @@ Items marked **[ASSUMPTION]** are defaults that were used when building; see "De
 | Language / runtime | Java (installed: 25; Java 21 LTS also fine) | Already on your machine |
 | Framework | Spring Boot 4.2.1 (as built), Spring Web, Spring Data JPA, Validation | Standard |
 | Security | Spring Security 7: form login, HTTP Basic for scripts, CSRF protection, BCrypt, security headers | Standard, built into Boot; see section 13 |
+| Remote access | Tailscale (private VPN) with Tailscale Serve for HTTPS | No open router ports, free trusted certificate; see section 14 |
+| Source control | Git, hosted on GitHub (public repository, SSH access) | Secrets stay out: `.env` is git-ignored |
 | Build | Maven with `mvnw` wrapper **[ASSUMPTION]** | Maven is not installed; wrapper downloads it |
 | Front end | Thymeleaf server-rendered pages + small vanilla JS **[ASSUMPTION]** | Node is not installed; one deployable, no JS build |
 | Database (local) | **PostgreSQL 17 in Docker** (decided) | Production-like, real server; see §5 |
@@ -116,8 +127,8 @@ skTryOut/
 ├── ARCHITECTURE.md, IMPLEMENTATION.md, TESTING.md, README.md
 ├── pom.xml, mvnw, mvnw.cmd
 ├── docker-compose.yml            # PostgreSQL 17
-├── .env.example, .env            # local DB credentials (.env is git-ignored)
-├── docs/ui/                      # SVG mockups
+├── .env.example, .env            # DB_* and APP_* settings (.env is git-ignored, one per machine)
+├── docs/ui/                      # SVG mockups (00 flow, 01 list, 02 form, 03 external, 04 login)
 └── src/
     ├── main/java/com/sk/usermanager/
     │   ├── UsermanagerApplication.java
@@ -153,6 +164,9 @@ docker compose up -d db         # start PostgreSQL
 6. SOAP client (WSDL → JAXB) + demo endpoint/page
 7. Tests (unit, MockMvc, Testcontainers, WireMock), README
 8. Security: Spring Security login, CSRF, lockout, headers, tests (added afterwards; see section 13)
+9. Source control: Git repository, pushed to GitHub over SSH
+10. Deployment on a second machine (Mac mini): JDK, PostgreSQL, build, run (section 15)
+11. Private remote access over Tailscale with HTTPS and a Secure session cookie (section 14)
 
 ## 12. Decisions and open questions
 The app was built with the defaults below. Say so if you want any of them changed.
@@ -167,8 +181,11 @@ The app was built with the defaults below. Say so if you want any of them change
 | 6 | Scope extras | Paging and search included; the app itself is not Dockerized. The login was added in a second round (section 13) |
 | 7 | Package / group id | `com.sk.usermanager` / `com.sk` |
 | 8 | pgAdmin in the compose file | No |
+| 9 | Login | One shared account from configuration (`APP_USERNAME`, `APP_PASSWORD`); the owner chose their own username and password, kept only in `.env` |
+| 10 | Where it runs besides the laptop | A Mac mini on the home network (always on): PostgreSQL from Homebrew instead of Docker, app started by hand |
+| 11 | Remote access | Tailscale private network with HTTPS (Tailscale Serve); no public exposure, no router port forwarding |
 
-Decided earlier: database = PostgreSQL in Docker.
+Decided earlier: database = PostgreSQL in Docker (on the development laptop).
 
 Known limitation: concurrent edits of the same user are last-write-wins (no version column).
 
@@ -209,7 +226,7 @@ The app is reachable from the laptop and the phone through Tailscale, a private 
 
 ```
 Browser / phone ──HTTPS──▶ Tailscale on the mini ──HTTP, inside the mini──▶ app on localhost:8080 ──▶ PostgreSQL on localhost:5432
-   https://santhanas-mac-mini.tail76ad59.ts.net   (tailnet only)
+   https://<machine>.<tailnet>.ts.net   (tailnet only)
 ```
 
 - **Name and certificate:** Tailscale gives each device a name under the tailnet (`<device>.<tailnet>.ts.net`) and gets a free, browser-trusted Let's Encrypt certificate for it, renewed automatically. Browsers show the padlock.
@@ -219,3 +236,38 @@ Browser / phone ──HTTPS──▶ Tailscale on the mini ──HTTP, inside th
 - **Two locks:** Tailscale decides which devices can reach the mini; the app login decides which person can use the app.
 - **Stay awake:** a sleeping Mac mini does not answer, and Tailscale cannot wake it. The mini runs `caffeinate` to prevent sleep (it ends at reboot), or set System Settings > Energy > "Prevent automatic sleeping when the display is off".
 - **Limits:** only devices signed in to the owner's Tailscale account can connect; the Mac mini app is started by hand (not a service), so it does not return after a reboot.
+
+## 15. Deployment and operations
+Two places run the app. Both read their settings from their own git-ignored `.env`.
+
+| | Development laptop | Mac mini (home server) |
+|---|---|---|
+| Purpose | Building, testing, trying changes | Always-on copy reached from the laptop and a phone |
+| PostgreSQL | Docker (`docker compose up -d db`) | Homebrew `postgresql@17`, a background service, listening on localhost only |
+| Java | JDK 25 | Homebrew `openjdk@25` (not on the default PATH) |
+| Start | `./mvnw spring-boot:run` | `java -jar target/usermanager-0.0.1-SNAPSHOT.jar` in the project folder, started with `nohup`; pid in `~/Documents/coding/usermanager-app.pid`, log in `~/Documents/coding/usermanager-app.log` |
+| Address | `http://localhost:8080` | `https://<machine>.<tailnet>.ts.net` (Tailscale Serve, section 14) |
+| `.env` | `DB_*`, `APP_*` | `DB_*`, `APP_*`, and `server.servlet.session.cookie.secure=true` |
+
+### Redeploying a new version to the Mac mini
+1. On the laptop: `./mvnw verify`, then commit and `git push`.
+2. On the mini: `git pull`, then `./mvnw -q -DskipTests package` (with `JAVA_HOME` set to the Homebrew JDK).
+3. Stop the old process (`kill $(cat ~/Documents/coding/usermanager-app.pid)`), start the new one, and check `/login` answers 200.
+4. Everyone is signed out by the restart (sessions and the login-lockout counter are in memory). Database data is untouched; Flyway applies any new migration at startup.
+
+### Settings reference
+| Setting | Where | Default | Purpose |
+|---|---|---|---|
+| `DB_USER`, `DB_PASSWORD` | `.env` / environment | local placeholder | PostgreSQL login (also read by `docker-compose.yml`) |
+| `APP_USERNAME` | `.env` / environment | `admin` | Login name |
+| `APP_PASSWORD` | `.env` / environment | **none, 12+ characters required** | Login password; the app refuses to start without it |
+| `app.security.max-failed-attempts`, `lock-duration` | `application.yml` | 5, 5m | Lockout |
+| `server.servlet.session.cookie.secure` | `.env` | off | Set to `true` when the app is reached only through HTTPS |
+| `external.rest.*`, `external.soap.*` | `application.yml` | public services, 5 s connect, 10 s read | Demo calls |
+
+### Things that need attention
+- **The mini must stay awake.** A sleeping Mac does not answer, and Tailscale cannot wake it; pages then time out. The mini runs `caffeinate` to prevent sleep, but that ends at reboot. The lasting fix is System Settings > Energy > "Prevent automatic sleeping when the display is off".
+- **The app is not a service.** After a reboot of the mini, PostgreSQL and Tailscale come back by themselves, but the app has to be started again.
+- **No backups.** The database lives only on that machine. Use `pg_dump` before risky changes.
+- **Secrets live in `.env` on each machine** (file permissions 600). Rotating the password means editing that line and restarting.
+- **Data limits:** one shared account, no audit trail, concurrent edits of one user are last-write-wins.

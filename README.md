@@ -51,7 +51,7 @@ curl -u admin:YOUR_PASSWORD -X POST localhost:8080/api/users -H 'Content-Type: a
 
 ## Tests
 ```
-./mvnw test      # 133 tests; needs Docker running
+./mvnw test      # 139 tests; needs Docker running
 ./mvnw verify    # also checks coverage (at least 80% lines); report in target/site/jacoco/index.html
 ```
 Automated tests never call the real public services; WireMock stands in for them.
